@@ -8,7 +8,7 @@ compatibility: 'Requires the GitHub CLI (gh), git, network access to raw.githubu
 
 # Check a VS Code update
 
-Development aid for this repository, not a shipped squad skill. Run it from the repository root. Read-only unless the user asks for a fix. Fetch the files into a folder under `$env:TEMP`, delete that folder afterwards, and confirm the check leaves `git status` unchanged.
+Development aid for this repository, not a shipped squad skill. Run it from the repository root. Read-only unless the user asks for a fix or to record the checked release. Fetch the files into a folder under `$env:TEMP`, delete that folder afterwards, and confirm the check leaves `git status` unchanged apart from what the user asked it to change.
 
 ## 1. Establish the versions
 
@@ -70,7 +70,7 @@ Report one table with a row per check and per harness, then the verdict, then wh
 
 Close with the next action:
 
-- no break, additive, or behavior-only with nothing the squad relies on: say what changed and keep the squad as it is.
+- no break, additive, or behavior-only with nothing the squad relies on: say what changed and keep the squad as it is. Also report the supported range the check implies, per the recording rule below.
 - a discovery folder, frontmatter key, hook field, matcher name or deny shape changed: update the file that carries it, which is an agent file, a skill file, a hook JSON or a guard script.
 - a VS Code source file changes behavior the squad relies on without changing a format, such as the option `copilotSessionLauncher.ts` passes to decide whether repository hooks load: treat it as contract-breaking even when the changelog is silent, and name the squad file that depends on that behavior.
 - a built-in workflow skill changed: update the squad skill that composes with it, which the README section "Working with the built-in workflow skills" lists in its table.
@@ -78,5 +78,7 @@ Close with the next action:
 - when `include-custom-instructions` starts reaching the runtime: correct the claim in the "Prompt File Frontmatter Contract" section of `AGENTS.md` and in the "Reviewers read `AGENTS.md` themselves" section of `README.md`, and keep the reviewers' own read of `AGENTS.md`, because other harnesses still withhold it.
 
 When the user asks for a fix, also update `README.md`, `AGENTS.md` and any `test-install.ps1` case that asserts the installed layout, frontmatter or counts, plus `install.ps1` when the change moves an installed path. Then run `pwsh -NoProfile -File test-install.ps1` and the battery for each guard script touched.
+
+Recording the checked release sets the supported VS Code range in the README Prerequisites section. Offer it whenever the check leaves the squad working on the target, after any fix the check required, whether or not a fix was needed. The range holds the target's minor and the minor before it, so the supported range for a 1.148.1 target is 1.147 and 1.148. A fix that breaks the squad on the earlier minor drops that minor from the range.
 
 Never run `install.ps1` against the user's real profile as part of the check. The installer battery already covers install and uninstall against disposable roots.

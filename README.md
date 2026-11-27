@@ -80,7 +80,7 @@ If a harness lacks a capability the squad depends on, such as asking the user, r
 
 ### Prerequisites
 
-- VS Code with Copilot custom agents support (Agents window or Chat view)
+- VS Code with Copilot custom agents support (Agents window or Chat view). Supported minor releases: **1.147 and 1.148**. A minor outside the range is untested.
 - git on `PATH` lets the installer keep the agents' reports out of commits (see [Report artifacts](#report-artifacts)). Without git, the installer skips that step with a warning and installs everything else. The installer's test battery needs git 2.32 or newer.
 
 ### Scripted install (install.ps1)
@@ -397,7 +397,7 @@ skills/
 
 The repo ships hooks the same way as agents and skills, with configs and scripts separated so the `hooks/` folder stays a flat list of JSON files as the collection grows:
 
-- **`hooks/`** holds the JSON hook configs. The Copilot SDK harness combines all hook sources and runs every entry it finds: user-level `*.json` files in `%USERPROFILE%\.copilot\hooks\` (or `~/.copilot/hooks/`), and repo-level `*.json` files in a project's `.github/hooks/`.
+- **`hooks/`** holds the JSON hook configs. The Copilot SDK harness combines the hook sources it loads and runs every entry it finds: user-level `*.json` files in `%USERPROFILE%\.copilot\hooks\` (or `~/.copilot/hooks/`), and repo-level `*.json` files in a project's `.github/hooks/`, which a VS Code Copilot session loads only under the conditions in [Repo-level install](#repo-level-install-team-shared-projects).
 - **`scripts/`** holds the companion scripts, one subfolder per hook, at the same install depth: `%USERPROFILE%\.copilot\scripts\` for user-level installs, `.github/scripts/` for repo-level installs.
 
 ```text
@@ -454,6 +454,8 @@ Copy `scripts/guard-pwsh-continuation/` into `.github/scripts/` of the project, 
 
 The relative path is safe because the hook command's working directory is the project's repository root, so `.github/scripts/...` resolves for every session over that repository. This is also the install level that stays reachable inside sandboxed Copilot CLI sessions and the only one cloud agent jobs read (see the operational notes).
 
+A VS Code Copilot session loads repo-level hooks only in a folder trusted in Workspace Trust, and only while the `chat.useHooks` setting allows hooks. `chat.useHooks` is on by default and read from user settings or policy, never from workspace settings, so a workspace setting cannot override the user's choice. In a folder that is not trusted, or with `chat.useHooks` off, no repo-level hook runs, and the session shows the files as not running under "Hooks in untrusted folders" or "Hooks turned off". A user-level install is not gated by either.
+
 The install script creates the chosen hooks' JSONs from the shipped templates with `-Components hooks -Level repo -ProjectRoot <the project>` (pass `-SubagentGuard Force` on a hooks-only repo-level run that should also carry the delegation guard, together with the reviewer values). The delegation guard's repo-level JSON has the same shape, with its own folder in the `-File` path, `"matcher": "Agent"`, and `"timeout": 60`, and its script needs the reviewer values filled in.
 
 ### guard-pwsh-continuation
@@ -471,7 +473,7 @@ Operational notes:
 - **Prerequisite**: Windows sessions need PowerShell 7 (`pwsh`) on `PATH`. Copilot SDK `preToolUse` command hooks fail closed (a failed launch or non-zero exit denies the tool call), so without `pwsh` every shell command would be denied. Remove the hook JSON from its install location (user-level: `%USERPROFILE%\.copilot\hooks\`; repo-level: `.github/hooks/`) to uninstall the guard, since `scripts/` is inert without its config.
 - **Timeouts fail open**: a slow or hung guard only surfaces a warning and lets the command proceed.
 - **Sandboxed Copilot CLI sessions** run repo hooks inside the sandbox with the session's file access, so the repo-level script under `.github/scripts/` stays reachable. The `cwd` and `env` fields do not widen that access. A user-level script under `%USERPROFILE%\.copilot\scripts\` sits outside the workspace, so inside a sandbox the user-level instance may be unreachable, which surfaces a warning once per hook and session for that instance. Cloud agent jobs load only repo-level hook files from the cloned repository and honor only the `bash` field (`exit 0`), so the guard is absent there, which is fine because cloud jobs run bash sessions anyway.
-- **Keep one copy**: all hook sources are combined and every entry runs. If the same guard is installed at two levels (a user-level copy plus a project's `.github/hooks/` copy), each matched command is parsed twice, so drop one of the two.
+- **Keep one copy**: all hook sources the session loads are combined and every entry runs. If the same guard is installed at two levels (a user-level copy plus a project's `.github/hooks/` copy), each matched command is parsed twice, so drop one of the two.
 - **Uninstall script**: `install.ps1 -Action uninstall` with the same component and level choices removes exactly the squad's files at that level (the hooks choice includes the companion script) and leaves every other file alone. Any remaining item that matches a squad name, such as a `.disabled` rename, is listed for manual cleanup instead of deleted.
 
 The hooks are the squad components that name tools. A `PreToolUse` filter must match concrete tool names, so it cannot be fully harness-agnostic like the agents. They instead scope themselves to the Copilot SDK harness names and stay no-ops everywhere else.
