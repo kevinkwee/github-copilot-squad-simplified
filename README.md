@@ -501,6 +501,12 @@ Run its battery the same way:
 pwsh -NoProfile -File scripts/guard-subagent-delegation/test-guard-subagent-delegation.ps1
 ```
 
+### The Migrate Hook warning
+
+From VS Code 1.148, VS Code marks the squad's hook files with a **Migrate Hook** warning, which says the file "uses the deprecated Local hook format and may not work in Copilot sessions." The hook file editor also marks the `PreToolUse` key itself as deprecated, for the same reason. The warning is expected, and the hooks keep working in Copilot sessions. VS Code marks every user and workspace hook file that uses a capitalized event name such as `PreToolUse`, even one with `"version": 1`, because it assumes the file targets the Local harness. The squad uses `PreToolUse` on purpose. The [GitHub Copilot hooks reference](https://docs.github.com/en/copilot/reference/hooks-reference) documents it as the Copilot SDK harness's VS Code compatible format. For that format, the harness sends the hook the snake_case input and reports the Claude tool names `Bash` and `Agent`, which the guards check. It also reads the flat `permissionDecision` answer the guards write.
+
+Do not run the migration the warning offers on the squad's hook files. Renaming the event to `preToolUse` switches the input to camelCase fields and the runtime tool names `powershell` and `task`, and both guards then stop denying, with no error to show it. A migration that also rewrites the scripts leaves untested copies that no longer match this repo or its test batteries. If a squad hook file was already migrated, re-run the `install.ps1` install that deployed it, which overwrites the installed files by name. A hand-copied hook is restored by repeating the copy and edit steps in [User-level install](#user-level-install-recommended) or [Repo-level install](#repo-level-install-team-shared-projects).
+
 ## Working with the built-in workflow skills
 
 The VS Code Agents window (built on the Copilot SDK harness) ships its own workflow skills for commits, pull requests, and merges: `commit`, `create-pr`, `create-draft-pr`, `update-pr`, and `merge`. The squad's `commit-message`, `pr-description`, and `merge-strategy` skills are built to compose with them instead of competing:
