@@ -80,7 +80,7 @@ If a harness lacks a capability the squad depends on, such as asking the user, r
 
 ### Prerequisites
 
-- VS Code with Copilot custom agents support (Agents window or Chat view). Supported minor releases: **1.147 and 1.148**. A minor outside the range is untested.
+- VS Code with Copilot custom agents support (Agents window or Chat view). Supported minor releases: **1.148 and 1.149**. A minor outside the range is untested.
 - git on `PATH` lets the installer keep the agents' reports out of commits (see [Report artifacts](#report-artifacts)). Without git, the installer skips that step with a warning and installs everything else. The installer's test battery needs git 2.32 or newer.
 
 ### Scripted install (install.ps1)

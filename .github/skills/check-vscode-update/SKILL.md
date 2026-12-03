@@ -46,7 +46,7 @@ Fetch each path at base and at head from `https://raw.githubusercontent.com/micr
 
 **Agents window only**: `src/vs/sessions/skills/<name>/SKILL.md` for `commit`, `create-pr`, `create-draft-pr`, `update-pr` and `merge`.
 
-**File formats only**: `extensions/copilot/assets/prompts/skills/agent-customization/references/`. Its hooks page describes the older Local hook document, so never report the squad's flat `permissionDecision` as broken on that page alone.
+**File formats only**: `extensions/copilot/assets/prompts/skills/agent-customization/references/`. Its hooks page is guidance for agents that write hooks, not a contract the runtime enforces. Up to `1.148.x` it describes the older Local hook document. From `1.149.0` it tells agents to write the camelCase `preToolUse` and warns that a PascalCase event name can load and silently do nothing. Never report the squad's PascalCase `PreToolUse` or flat `permissionDecision` as broken on that page alone, because the runtime hooks reference in step 4 is the authority on what the Copilot runtime accepts.
 
 List `src/vs/workbench/contrib/chat/common/promptSyntax`, its `config`, `service` and `languageProviders` subfolders, `src/vs/platform/agentPlugins/common` and `src/vs/platform/agentHost/node/copilot` at both refs. Add every file whose name contains `prompt`, `hook`, `customization` or `agent`, ignoring case, and follow every import a diff adds into another file. Also list `src/vs/workbench/contrib/chat/browser/aiCustomization` at both refs, and add only its files whose name contains `hook`, ignoring case, because nearly every file name there contains `customization`.
 
