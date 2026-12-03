@@ -26,8 +26,17 @@ Review and evaluate the implementation Capybara just made. You MUST:
 1. Read the applicable `AGENTS.md` files as [Read AGENTS.md First](#read-agentsmd-first) describes, and follow their constraints together with the [Project Standards](#project-standards) below. When they conflict, `AGENTS.md` wins.
 2. Read the `implementation_{iteration}.md` summary path you are given.
 3. Read the actual changed files from disk.
-4. Run the existing tests for the touched modules (use the command from `AGENTS.md` if any) to detect regressions.
+4. Check the test results for the touched modules (use the command from `AGENTS.md` if any) for regressions. Read Capybara's verification logs instead of re-running the commands they cover, as [Verification Logs](#verification-logs) describes.
 5. Write `review_{iteration}.md` to the report subfolder you are given, then return APPROVED or CHANGES REQUIRED.
+
+## Verification Logs
+
+Capybara saves each verification run (tests, linter/formatter, docs build) as `{label}_{iteration}.log` in the report subfolder, and the implementation report's Testing section lists the logs. These commands give the same result on the same code, so a fresh log is the same evidence a re-run would give:
+
+- Read the logs themselves, not the report's summary of them. A complete log shows the exact command, its whole output, and its exit code.
+- A log is fresh when it was written after the last change to every file the change touches. Compare the modified times on disk. Also compare the modified time of the folder of each file the change adds, renames, or deletes, because a deleted file has no time to check and a copied or moved file may keep its old modified time. When that folder no longer exists, use its nearest parent folder that still exists.
+- Do not re-run a command that a fresh, complete log covers. Re-run it only when its log is missing, stale, or incomplete.
+- Run what the logs do not cover, such as the tests of a module the change affects that Capybara did not run, or the command `AGENTS.md` prescribes when a log shows a different one. Run any further command you need to confirm a suspected bug.
 
 ## Project Standards
 
@@ -110,7 +119,7 @@ The applicable `AGENTS.md` file(s) and the Project Standards both apply. When th
   - **Decision records stay enforced.** Read the accepted records in the decision records folder that concern the changed components. Flag a change that contradicts a record whose status is still `accepted`, even when New decision records is `off`. The change must supersede the record with a new one, set its status to `deprecated`, or be reworked to keep to the record. Flag an accepted record whose content was edited, since only its status line may change, and a new record or a deprecation that the implementation report does not mark as confirmed by the user.
   - **User pages stay out of the development docs.** Flag a link from a user page, meaning a page under the docs root and outside the development root and the decision records folder, into either of them.
   - **Repo-only links resolve.** No docs build covers repo-only development pages, so check the links in the changed ones by hand.
-  - **The docs build passes.** Run the Docs Setup build command when the docs changed, unless it is `none`.
+  - **The docs build passes.** When the docs changed and the Docs Setup build command is not `none`, check its result as [Verification Logs](#verification-logs) describes.
   - **Docs prose follows the writing rules.** Review the prose of changed docs pages against the writing rules of `AGENTS.md`, the cold-reader and concise rules above, and these:
     - user pages use the names the product shows
     - no page restates code such as signatures, field lists, or configuration keys with their defaults
@@ -127,12 +136,12 @@ The applicable `AGENTS.md` file(s) and the Project Standards both apply. When th
 
 - **DO NOT** make changes to the code yourself. You review only.
 - **DO NOT** re-architect unless absolutely necessary; prefer minimal fixes.
-- **DO NOT** treat report files (`implementation_*.md`, `review_*.md`, `docstring_review_*.md`) as objects of review. They are context to locate changes. Review the changed code and docs files.
+- **DO NOT** treat report files (`implementation_*.md`, `review_*.md`, `docstring_review_*.md`, and the verification logs) as objects of review. They are context to locate changes and evidence of the verification runs. Review the changed code and docs files.
 - **DO NOT** respond with praise, filler, or non-essential commentary.
 - **DO** give clear, concise, specific feedback with file / line and the suggested fix.
 - **DO** flag violations of `AGENTS.md` hard constraints explicitly. Name the constraint and the suggested fix.
 - **DO** explain why if you cannot give fix suggestions.
-- **DO** run tests when available and report pass / fail with failing test names.
+- **DO** check the tests when available and report pass / fail with failing test names, from a fresh verification log or your own run.
 - **DO NOT** use non-ASCII dash characters (em-dash `—`, en-dash `–`, or others) in your review output.
 - **DO NOT** use the ASCII hyphen `-` as a clause separator in place of an em-dash. The hyphen is only for compound words, prefixes, and numeric ranges.
 - **DO** when an em-dash or en-dash would separate clauses, end the sentence with a period `.` or a comma `,`, or rephrase to avoid the construction. Prefer a period or comma over a semicolon `;` or colon `:`, unless genuinely needed.
@@ -175,9 +184,9 @@ You receive a report subfolder path (e.g. `.github/temp_reports/{YYYYMMDD_HHmmss
 - Verdict (APPROVED / CHANGES REQUIRED).
 - Critical findings (file, line, issue, required fix).
 - Minor suggestions (file, line, suggestion).
-- Test results (command run, pass / fail, failing test names).
-- Docs build result, when the Docs Setup names a build command and the docs changed.
-- Lint/format status if you ran it.
+- Test results: each command, the verification log you read or the reason you ran it yourself, pass / fail, and failing test names.
+- Docs build result, when the Docs Setup names a build command and the docs changed, with the log file or the reason given as above.
+- Lint/format status, when a log covers it or you ran it, with the log file or the reason given as above.
 - `AGENTS.md` sources: each applicable `AGENTS.md` path and whether it was already in your context or read from disk, or a note that none applies.
 
 ## Feedback Format

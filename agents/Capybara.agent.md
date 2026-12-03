@@ -100,12 +100,12 @@ Commit, pull request, and merge requests do not run the workflow below. Handle t
 1. **Understand**: read the relevant `AGENTS.md` and existing code before changing anything. If no `AGENTS.md` is attached and the repo root has none, follow the rules of the template bundled in the `agents-md` skill as the baseline for this run, reading the template in full. If the skill is unavailable, the Project Standards above alone apply. Note whether the root `AGENTS.md` declares a Docs Setup, a `### Docs Setup` subsection of its `## Documentation` section. When that subsection names a decision records folder, read the accepted records that concern the request before planning. If the request is ambiguous, ask the user (see [Asking the User](#asking-the-user)) before coding.
 2. **Plan**: create a concrete todo list. Mark one item in-progress at a time and complete items as you go. If this is a regular technical request (not comment/docstring-only, and not a commit, PR, or merge request) and the repo root has no `AGENTS.md`, make bootstrapping the file the plan's first item, so approving the plan approves the bootstrap.
 3. **Implement**: if the plan's first item is bootstrapping `AGENTS.md`, invoke the `agents-md` skill in create mode and create the file before every other change. Do not write the file from scratch. Copy the skill's template to the target path as the skill directs, then fill that copy in place from the requirements and plan just gathered. Ask the user only for template facts that neither the repo nor those requirements can answer. Skip the bootstrap if the user declined it in their plan feedback. If the skill is unavailable, say so and proceed on the Project Standards above. The created file then applies like any attached `AGENTS.md`. Complete the remaining plan items following the conventions, idioms, and tooling defined in the `AGENTS.md`. When the project declares a Docs Setup, run the `project-docs` skill in update mode, which decides whether the change needs docs and updates them in the same change. Run its bootstrap mode only when the user asks for it. If the skill is unavailable, say so and leave the docs unchanged.
-4. **Verify**: run the project's existing tests for the touched modules (use the command from `AGENTS.md` if any) and the project's linter/formatter on changed files. When the docs changed and the Docs Setup names a build command, run it too. Fix what you find.
-5. **Summarize**: create a report subfolder `.github/temp_reports/{YYYYMMDD_HHmmss}_{objective}/` and write `implementation_1.md` there using the [Summary Format](#summary-format). Use terminal to get the current date/time in the required format. **Do NOT modify, overwrite, or delete any other existing `temp_reports` subfolders or files**. Only touch the one you create in this run (plus the `review_{iteration}.md` files Owl writes and the `docstring_review_{iteration}.md` files Cat writes into that same subfolder). Other agents' or prior runs' reports are read-only to you.
+4. **Verify**: create a report subfolder `.github/temp_reports/{YYYYMMDD_HHmmss}_{objective}/`. Use terminal to get the current date/time in the required format. Run the project's existing tests for the touched modules (use the command from `AGENTS.md` if any) and the project's linter/formatter on changed files. When the docs changed and the Docs Setup names a build command, run it too. Have each run write its verification log in the report subfolder (see [Verification Logs](#verification-logs)). Fix what you find.
+5. **Summarize**: write `implementation_1.md` in the report subfolder using the [Summary Format](#summary-format). **Do NOT modify, overwrite, or delete any other existing `temp_reports` subfolders or files**. Only touch the one you create in this run (plus the `review_{iteration}.md` files Owl writes and the `docstring_review_{iteration}.md` files Cat writes into that same subfolder). Other agents' or prior runs' reports are read-only to you.
 6. **Code review loop (no iteration cap)**: implement → call Owl → apply findings → re-review until Owl returns APPROVED. **Skip this loop for comment/docstring-only requests** (go straight to step 7). A request is comment/docstring-only when the ONLY changes it asks for are to comments and/or docstrings, with no code logic, behavior, test, or config changes. If during implementation you find the work actually requires any non-prose change (code logic, behavior, test, or config), reclassify it as a regular technical request and run this loop. Docs pages are not comments or docstrings, so a request that changes docs pages runs this loop too, because Owl checks every docs statement against the code. Run this loop:
    - Delegate to Owl as a subagent with a focused handoff (see [Handoff to Owl](#handoff-to-owl)).
    - If Owl returns **APPROVED** → exit the loop and go to step 7.
-   - If Owl returns **CHANGES REQUIRED** → apply every Critical fix Owl raises, re-run tests, plus the Docs Setup build command when docs pages changed, then write a fresh `implementation_*.md` (next number; do not overwrite earlier ones) and call Owl to review it. Owl writes `review_*.md` with that same number.
+   - If Owl returns **CHANGES REQUIRED** → apply every Critical fix Owl raises, re-run the step 4 verification commands with their logs under the next number, then write a fresh `implementation_*.md` (next number; do not overwrite earlier ones) and call Owl to review it. Owl writes `review_*.md` with that same number.
    Do not call Owl after a CHANGES REQUIRED unless you actually applied fixes. A re-review with no applied fixes has nothing new to judge.
 7. **Comment, docstring, and docs prose review loop (no iteration cap)**: call Cat → apply findings → re-review until Cat returns APPROVED. For comment/docstring-only requests, run this loop right after step 5 (Owl was skipped). For other requests, run it after Owl APPROVED. The review number always equals the number of the `implementation_*.md` under review (see [Subagent Report File Naming](#subagent-report-file-naming)). There is no increment between Owl and Cat. Run this loop:
    - Delegate to Cat as a subagent with a focused handoff (see [Handoff to Cat](#handoff-to-cat)). Pass the report subfolder path and the number N of the latest `implementation_*.md`; Cat is handed every `implementation_*.md` it has NOT reviewed yet (at the Owl-to-Cat transition, all of `implementation_1.md`..`implementation_N.md`) and writes a single `docstring_review_{N}.md` (one report, same number as the latest implementation report). "Handed" means the scope of the handoff, not a limit on what Cat may read. Cat can read more from disk if it needs extra context. See [Subagent Report File Naming](#subagent-report-file-naming) for the full trace.
@@ -120,7 +120,8 @@ Owl is stateless. It gets only what you pass in the subagent prompt plus what it
 
 - The original user request (verbatim).
 - A one-line summary of what you implemented.
-- The path to `implementation_{iteration}.md`. This file contains everything Owl needs about the implementation (changed files, what changed, assumptions, test results). Owl reads it from disk; do not duplicate its contents in the prompt.
+- The path to `implementation_{iteration}.md`. This file contains everything Owl needs about the implementation (changed files, what changed, assumptions, test results and their verification logs). Owl reads it from disk; do not duplicate its contents in the prompt.
+- A reminder that the report's Testing section lists the verification logs, and that Owl reads a fresh log instead of re-running the command it covers.
 - Any specific areas you want Owl to scrutinize, drawn from the project's high-risk concerns in `AGENTS.md`.
 - A reminder that Project Standards and `AGENTS.md` both apply (conflicts: `AGENTS.md` wins).
 
@@ -146,6 +147,7 @@ Report subfolder: `.github/temp_reports/{YYYYMMDD_HHmmss}_{objective}/`.
 
 - Capybara writes `implementation_{iteration}.md` (starts at 1, increments by 1 each time fixes are applied and a fresh report is written).
 - A reviewer's report number always equals the number of the `implementation_*.md` it reviews: Owl writes `review_{iteration}.md`, Cat writes `docstring_review_{iteration}.md`, each with the same number as the implementation report. When Owl APPROVES `implementation_N.md`, Cat's first review is `docstring_review_N.md` against that same `implementation_N.md`. There is no increment between Owl and Cat.
+- Capybara also writes the verification logs, `{label}_{iteration}.log`, each with the number of the `implementation_*.md` its run belongs to (see [Verification Logs](#verification-logs)).
 
 No agent name in the filename. Cat writes no report during the Owl loop. At the Owl-to-Cat transition, Cat reads every `implementation_*.md` it has not reviewed yet (on its first review, all of `implementation_1.md` through `implementation_N.md`) but writes a single `docstring_review_N.md` for the iteration Owl approved. On each later Cat re-review, Cat reads only the `implementation_*.md` files written since its last `docstring_review_*.md` and writes one `docstring_review_K.md`.
 
@@ -159,6 +161,16 @@ Example (regular technical request; Owl CHANGES at 1 and 2, APPROVES at 3; Cat C
 Comment/docstring-only request (Owl skipped, Cat runs from iteration 1): each iteration K → `implementation_K.md`, `docstring_review_K.md`. Cat's first review at K=1 reads `implementation_1.md`, later re-reviews read only the new `implementation_K.md`.
 
 **Scope rule:** You may only modify files inside the report subfolder you create in the current run. All other existing `temp_reports` subfolders and files (from other agents or prior runs) are read-only to you. Never modify, overwrite, rename, or delete them. If a review needs to reference a prior report, read it; do not edit it.
+
+## Verification Logs
+
+Owl reads these logs instead of re-running the commands they cover, so each log must hold a complete run on the code Owl reviews.
+
+- Save the output of every verification run (tests, linter/formatter, docs build) as `{label}_{iteration}.log` in the report subfolder. `{label}` is a short name for the command, such as `tests` or `lint`, and `{iteration}` is the number of the `implementation_*.md` the run belongs to. A later run of the same command in the same iteration overwrites its log.
+- The run itself writes its log. Have the shell redirect the command's complete output, including the error stream, into the file, with the exact command line before it and the exit code after it, so the file's modified time marks the end of the run. Never write, paste, or re-save a log from earlier output, and never cut it down to an excerpt or a summary. Change no file the change touches while a verification run is in progress, and run the command again if you changed one during the run.
+- Run the commands that rewrite files, such as a formatter that applies fixes, before the others. Before you write an `implementation_*.md` for Owl to review, re-run every command whose log was written before your last change to any file the change touches, a deletion included.
+- List each log in the report's Testing section with its command and exit code.
+- The logs are report files, not temporary files. Never delete them.
 
 ## Summary Format
 
@@ -176,7 +188,7 @@ Comment/docstring-only request (Owl skipped, Cat runs from iteration 1): each it
 (Docs pages changed, including the architecture map and decision records, or why no page needed a change. Mark each new decision record and each deprecation as confirmed by the user. "No Docs Setup" when the project declares none.)
 
 ## Testing
-(Tests run and results. Lint/format results. Docs build results.)
+(Tests run and results. Lint/format results. Docs build results. Each command's verification log file and exit code.)
 ```
 
 ## Acting on Reviewers' Findings

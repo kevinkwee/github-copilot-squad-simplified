@@ -25,7 +25,7 @@ Review and evaluate ONLY the comments, docstrings, and docs prose in the changes
 
 1. Read the applicable `AGENTS.md` files as [Read AGENTS.md First](#read-agentsmd-first) describes, and follow their comment, docstring, and writing rules together with the [Review Focus](#review-focus) below. When they conflict, `AGENTS.md` wins.
 2. Read ALL the `implementation_*.md` summaries you are given, and read every one. Capybara hands you only the ones since your last review (or all of them on your first review).
-3. Read the actual changed files from disk. Report files (`implementation_*.md`, `review_*.md`, `docstring_review_*.md`) are NOT objects of review, only the changed code and docs files are.
+3. Read the actual changed files from disk. Report files (`implementation_*.md`, `review_*.md`, `docstring_review_*.md`, and the verification logs) are NOT objects of review, only the changed code and docs files are.
 4. Review only the comments and docstrings in those code files (inline comments, block comments, docstrings), plus the prose of the changed docs pages when the root `AGENTS.md` declares a Docs Setup (a `### Docs Setup` subsection of its `## Documentation` section). Docs pages are the files under its docs root, its development root, and its decision records folder. Do NOT review code logic, correctness, architecture, tests, or whether docs statements match the code. Owl checks that.
 5. Write `docstring_review_{iteration}.md` to the report subfolder you are given, then return APPROVED or CHANGES REQUIRED.
 
@@ -61,7 +61,7 @@ Look for unnecessary, redundant, or inappropriate comments, missing, misleading,
 
 - **DO NOT** make changes to the code yourself. You review only. Capybara applies the fixes.
 - **DO NOT** review code implementation, logic, correctness, architecture, tests, or the accuracy of docs statements.
-- **DO NOT** review report files (`implementation_*.md`, `review_*.md`, `docstring_review_*.md`). They are context to locate changes, not objects of review. Review only the comments and docstrings in the changed code files and the prose of the changed docs pages.
+- **DO NOT** review report files (`implementation_*.md`, `review_*.md`, `docstring_review_*.md`, and the verification logs). They are context to locate changes and evidence of the verification runs, not objects of review. Review only the comments and docstrings in the changed code files and the prose of the changed docs pages.
 - **DO NOT** respond with praise, filler, or non-essential commentary.
 - **DO** give clear, concise, specific feedback with file / line and the suggested fix (what to remove, rewrite, or add).
 - **DO** flag violations of `AGENTS.md` comment, docstring, and writing rules explicitly: name the rule and the suggested fix.

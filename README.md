@@ -164,11 +164,11 @@ Enforcement of the note is also installable. With the default `-SubagentGuard Au
 
 For technical requests, `Capybara` runs this loop. **In Trio, this loop is skipped for comment/docstring-only requests** (Capybara goes straight to the Cat loop in section 3, since there is no code logic to review):
 
-1. Create report folder path: `.github/temp_reports/{YYYYMMDD_HHmmss}_{objective}/`
-2. Implement the task and write `implementation_1.md` into that folder.
+1. Implement the task.
+2. Create the report folder `.github/temp_reports/{YYYYMMDD_HHmmss}_{objective}/`, verify the work with each run writing its verification log in that folder (see [Verification logs](#verification-logs)), and write `implementation_1.md` there.
 3. Hand off to `Owl` (focused handoff: the implementation report path, not the whole conversation).
 4. If `Owl` returns **APPROVED** → in Trio, proceed to section 3 (the Cat loop); in Duo, return the final result.
-5. If `Owl` returns **CHANGES REQUIRED** → apply every Critical fix, re-run tests (plus the docs build when docs pages changed), write a fresh `implementation_{iteration}.md` (next number), and call `Owl` again (Owl writes `review_{iteration}.md` with that same number).
+5. If `Owl` returns **CHANGES REQUIRED** → apply every Critical fix, re-run tests and lint (plus the docs build when docs pages changed) with fresh verification logs, write a fresh `implementation_{iteration}.md` (next number), and call `Owl` again (Owl writes `review_{iteration}.md` with that same number).
 6. Repeat until approved. The loop has no iteration cap.
 
 The loop also ends when `Capybara` hits an error it cannot resolve, which it reports instead of looping, or when it believes a Critical finding is wrong and asks the user to decide.
@@ -227,6 +227,7 @@ sequenceDiagram
 
 - Single entry point: receives requests and acts on them directly.
 - Does the technical work: investigate, plan, implement, run tests, lint/format.
+- Has each test run, lint run, and docs build write its output to a verification log in the report folder, so Owl does not have to repeat the runs (see [Verification logs](#verification-logs)).
 - When the project's `AGENTS.md` declares a Docs Setup, updates the docs in the same change through the `project-docs` skill and runs the docs build (see the [Project docs skill](#project-docs-skill)). It also offers to record qualifying design decisions as decision records, writes one only on the user's yes, and raises any contradiction with an accepted record in the question or plan approval.
 - Manages the Capybara ↔ Owl code review loop, then the Capybara ↔ Cat comment, docstring, and docs prose loop (each repeats until approved, with no iteration cap).
 - For comment/docstring-only requests (Trio), skips the Owl loop and goes straight to the Cat loop.
@@ -244,8 +245,8 @@ sequenceDiagram
 - Reviews the code implementation for correctness, completeness, and quality.
 - Reads every applicable `AGENTS.md` in full before reviewing, unless it is already in context (see [Reviewers read `AGENTS.md` themselves](#reviewers-read-agentsmd-themselves)).
 - Reads the `implementation_{iteration}.md` summary **and** the actual changed files from disk.
-- Runs available tests for touched modules to detect regressions.
-- When the project declares a Docs Setup, checks the docs and the architecture map against the change, runs the docs build, and reviews the docs prose. Missing or contradicting docs are Critical, and so is a change that contradicts a decision record whose status is still `accepted`.
+- Checks the test, lint, and docs build results through Capybara's verification logs, and runs a command itself when its log is missing, stale, or incomplete, or when the logs do not cover what the change affects (see [Verification logs](#verification-logs)).
+- When the project declares a Docs Setup, checks the docs and the architecture map against the change, checks the docs build result, and reviews the docs prose. Missing or contradicting docs are Critical, and so is a change that contradicts a decision record whose status is still `accepted`.
 - Classifies findings:
   - **Critical** → blocks approval (`CHANGES REQUIRED`)
   - **Minor** → suggestions only
@@ -390,7 +391,7 @@ skills/
 - **Decision records**: one file per design decision that is expensive to reverse and not obvious from the code, based on the MADR minimal template. Capybara asks whether to record a qualifying decision inside the same question or plan approval that settles it, and writes the record only on the user's yes. An accepted record's content is never edited, and only its status line changes, to `superseded by NNNN` or `deprecated`. When a request or plan contradicts an accepted record, the user's request wins, and the user picks one of three paths: make the change with a new record that supersedes the old one (recommended), make the change without a new record and mark the old record `deprecated`, or keep to the record with another approach. A change that leaves a contradicted record `accepted` is Critical. Setting New decision records to `off` stops proposals for new decisions, while accepted records stay enforced.
 - **`/project-docs bootstrap`**: documents an existing project, or records the setup of the docs it already has. It runs only on request. It always asks which framework to use, with a comparison and a recommendation for the project. For a project without docs, it follows the recommendation by stack. For docs on a framework that is in maintenance mode or unmaintained, or has announced or reached its end of life, it recommends the successor, and falls back to the recommendation by stack when there is no successor. For docs on any other framework, it recommends keeping that framework. For example, docs on Material for MkDocs move to Zensical. It then presents a plan and writes nothing until the plan is approved. When a change alters something users see in a project without a Docs Setup, Capybara's final report mentions once that the skill can bootstrap one.
 - **Update mode**: Capybara runs it inside every change in a project with a Docs Setup. User docs change when behavior, a flag, a contract, or anything users see changes, the architecture map changes when components or the flows between them change, and refactors and renames that no page or diagram shows leave the docs alone. Lookup material comes from reference pages generated from a source such as an OpenAPI spec, a schema, or `--help` output, never from restated code.
-- **Review**: Owl checks every changed docs statement and diagram against the code, runs the docs build, reviews the docs prose, and treats these as Critical: missing or contradicting docs, changes that leave a contradicted decision record `accepted`, and new records or deprecations the user did not confirm. In Trio, Cat reviews the docs prose as well. A request that changes only docs pages runs the Owl loop, then, in Trio, the Cat loop, because docs accuracy is a correctness question.
+- **Review**: Owl checks every changed docs statement and diagram against the code, checks the docs build result (see [Verification logs](#verification-logs)), reviews the docs prose, and treats these as Critical: missing or contradicting docs, changes that leave a contradicted decision record `accepted`, and new records or deprecations the user did not confirm. In Trio, Cat reviews the docs prose as well. A request that changes only docs pages runs the Owl loop, then, in Trio, the Cat loop, because docs accuracy is a correctness question.
 - **Deployment**: same model as the other skills, discovered at `.github/skills/project-docs/`.
 
 ## Hooks
@@ -568,6 +569,7 @@ Skill discovery is best effort. VS Code does not guarantee a skill invocation fo
 During technical tasks, expect:
 
 - `implementation_{iteration}.md` (from Capybara)
+- `{label}_{iteration}.log` (from Capybara, one verification log per command, for example `tests_1.log`)
 - `review_{iteration}.md` (from Owl)
 - `docstring_review_{iteration}.md` (from Cat, Trio only)
 
@@ -575,7 +577,11 @@ inside:
 
 - `.github/temp_reports/{timestamp_objective}/`
 
-This creates a lightweight audit trail of what was implemented and what was reviewed.
+This creates a lightweight audit trail of what was implemented, how it was verified, and what was reviewed.
+
+### Verification logs
+
+Owl does not repeat a verification run that a fresh log already covers. Each test run, lint run, and docs build writes its own log, `{label}_{iteration}.log` in the report folder, holding the exact command, its complete output, and its exit code. Capybara lists the logs in the implementation report. Capybara never writes a log from earlier output and changes no file the change touches while a run is in progress, so a log's modified time marks the end of a run on unchanged code. These commands give the same result on the same code, so Owl reads a log instead of re-running its command, as long as the log was written after the last change to every changed file. Owl runs a command itself when its log is missing, stale, or incomplete, and runs what the logs do not cover, such as the tests of a module the change affects that Capybara did not run. The logs are kept with the other reports and never deleted.
 
 ### Keeping reports out of commits
 
