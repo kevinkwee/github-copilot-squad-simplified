@@ -80,7 +80,7 @@ If a harness lacks a capability the squad depends on, such as asking the user, r
 
 ### Prerequisites
 
-- VS Code with Copilot custom agents support (Agents window or Chat view). Supported minor releases: **1.148 and 1.149**. A minor outside the range is untested.
+- VS Code with Copilot custom agents support (Agents window or Chat view). Supported minor releases: **1.149 and 1.150**. A minor outside the range is untested.
 - git on `PATH` lets the installer keep the agents' reports out of commits (see [Report artifacts](#report-artifacts)). Without git, the installer skips that step with a warning and installs everything else. The installer's test battery needs git 2.32 or newer.
 
 ### Scripted install (install.ps1)
@@ -398,7 +398,7 @@ skills/
 
 The repo ships hooks the same way as agents and skills, with configs and scripts separated so the `hooks/` folder stays a flat list of JSON files as the collection grows:
 
-- **`hooks/`** holds the JSON hook configs. The Copilot SDK harness combines the hook sources it loads and runs every entry it finds: user-level `*.json` files in `%USERPROFILE%\.copilot\hooks\` (or `~/.copilot/hooks/`), and repo-level `*.json` files in a project's `.github/hooks/`, which a VS Code Copilot session loads only under the conditions in [Repo-level install](#repo-level-install-team-shared-projects).
+- **`hooks/`** holds the JSON hook configs. The Copilot SDK harness combines the hook sources it loads and runs every entry it finds: user-level `*.json` files in `%USERPROFILE%\.copilot\hooks\` (or `~/.copilot/hooks/`), and repo-level `*.json` files in a project's `.github/hooks/`. A VS Code Copilot session loads either source only under the conditions in [Repo-level install](#repo-level-install-team-shared-projects), which covers both install levels.
 - **`scripts/`** holds the companion scripts, one subfolder per hook, at the same install depth: `%USERPROFILE%\.copilot\scripts\` for user-level installs, `.github/scripts/` for repo-level installs.
 
 ```text
@@ -417,7 +417,7 @@ scripts/
 
 ### User-level install (recommended)
 
-One install covers every Copilot SDK session in every workspace: VS Code Agents window and Chat view Copilot sessions on the Agent Host, and Copilot CLI, which share the same SDK hook implementation.
+One install covers every Copilot SDK session in every workspace: VS Code Agents window and Chat view Copilot sessions on the Agent Host, and Copilot CLI, which share the same SDK hook implementation. From VS Code 1.150, a VS Code Copilot session runs these hooks only while `chat.useHooks` is on (see [Repo-level install](#repo-level-install-team-shared-projects)).
 
 1. Copy each `scripts/<hook-name>/` folder into `%USERPROFILE%\.copilot\scripts\`.
 2. Copy each `hooks/<hook-name>.json` into `%USERPROFILE%\.copilot\hooks\`.
@@ -455,7 +455,7 @@ Copy `scripts/guard-pwsh-continuation/` into `.github/scripts/` of the project, 
 
 The relative path is safe because the hook command's working directory is the project's repository root, so `.github/scripts/...` resolves for every session over that repository. This is also the install level that stays reachable inside sandboxed Copilot CLI sessions and the only one cloud agent jobs read (see the operational notes).
 
-A VS Code Copilot session loads repo-level hooks only in a folder trusted in Workspace Trust, and only while the `chat.useHooks` setting allows hooks. `chat.useHooks` is on by default and read from user settings or policy, never from workspace settings, so a workspace setting cannot override the user's choice. In a folder that is not trusted, or with `chat.useHooks` off, no repo-level hook runs, and the session shows the files as not running under "Hooks in untrusted folders" or "Hooks turned off". A user-level install is not gated by either.
+A VS Code Copilot session loads repo-level hooks only in a folder trusted in Workspace Trust, and only while the `chat.useHooks` setting allows hooks. `chat.useHooks` is on by default and read from user settings or policy, never from workspace settings, so a workspace setting cannot override the user's choice. In a folder that is not trusted, or with `chat.useHooks` off, no repo-level hook runs, and the session shows the files as not running under "Hooks in untrusted folders" or "Hooks turned off". A user-level install is not gated by Workspace Trust. From VS Code 1.150, a VS Code Copilot session runs a user-level install's hooks only while `chat.useHooks` is on, so with the setting off none runs and the session lists them under "Hooks turned off". In VS Code 1.149, a Copilot session runs user-level hooks even with the setting off.
 
 The install script creates the chosen hooks' JSONs from the shipped templates with `-Components hooks -Level repo -ProjectRoot <the project>` (pass `-SubagentGuard Force` on a hooks-only repo-level run that should also carry the delegation guard, together with the reviewer values). The delegation guard's repo-level JSON has the same shape, with its own folder in the `-File` path, `"matcher": "Agent"`, and `"timeout": 60`, and its script needs the reviewer values filled in.
 
